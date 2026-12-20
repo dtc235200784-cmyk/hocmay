@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2a66">
+<title>ANS-CL: học tương phản trên dữ liệu mất cân bằng</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b2a66'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='7' r='4' fill='%23fff'/%3E%3Ccircle cx='24' cy='20' r='4' fill='%23ff7d9c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#tong-quan" aria-label="ANS-CL, về trang Tổng quan"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="10" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="7" r="4.5" fill="#fff"/><circle cx="25" cy="21.5" r="4.5" fill="#ff7d9c"/></svg><span>ANS-CL</span></a>
+  <nav aria-label="Các phần">
+    <a href="#tong-quan">Tổng quan</a><a href="#phuong-phap">Phương pháp</a><a href="#soi-mau-am">Soi mẫu âm</a>
+    <a href="#ket-qua">Kết quả</a><a href="#du-doan">Dự đoán</a><a href="#huan-luyen">Huấn luyện</a>
+  </nav>
+</header>
+<main>
+
+<div data-view="tong-quan">
+  <section class="band night hero">
+    <div class="split">
+      <div class="intro">
+        <h1>Học tương phản tự giám sát kết hợp lựa chọn mẫu âm thích nghi cho dữ liệu mất cân bằng</h1>
+        <p class="lead">Mô hình tự học cách phân biệt ảnh mà không cần nhãn, kể cả khi vài lớp chiếm gần hết dữ liệu còn lớp khác chỉ có vài chục ảnh.</p>
+        <p class="who" id="who" hidden></p>
+        <div class="row"><a class="btn main" href="#soi-mau-am">Xem mô hình chọn mẫu âm</a><a class="btn" href="#ket-qua">Xem kết quả</a></div>
+      </div>
+      <div class="stage">
+        <canvas id="globe" tabindex="0" role="img" aria-label="Quả cầu 600 ảnh quần áo, ảnh nằm gần nhau là ảnh mô hình cho là giống nhau. Dùng phím mũi tên để xoay."></canvas>
+        <div class="stagebar">
+          <div class="seg" id="mapMethod" role="group" aria-label="Mô hình"></div>
+          <div class="seg" id="mapShape" role="group" aria-label="Cách trải ảnh"></div>
+          <button type="button" id="spin" class="quiet">Dừng xoay</button>
+        </div>
+      </div>
+    </div>
+    <div class="globekey">
+      <div class="chips" id="mapClass" role="group" aria-label="Tô sáng một lớp"></div>
+      <p class="small mute">600 ảnh test mà mô hình chưa từng thấy. Ảnh nằm gần nhau là ảnh mô hình cho là giống nhau. Kéo để xoay, chọn một lớp để tìm cụm của nó. Vị trí tính bằng t-SNE rồi giãn nhẹ cho khỏi chồng.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="lede"><h2 id="pileTitle"></h2><p id="pileText"></p></div>
+    <canvas id="pile" role="img"></canvas>
+  </section>
+
+  <section class="band sky">
+    <div class="lede"><h2>Học tương phản: kéo ảnh giống lại gần, đẩy ảnh khác ra xa</h2><p>Mô hình không biết ảnh nào thuộc lớp nào. Nó chỉ biết hai bản biến đổi của cùng một ảnh thì phải giống nhau, và coi mọi ảnh còn lại là mẫu âm.</p></div>
+    <div class="cards">
+      <article><div class="art" data-story="views"></div><div><h3>Tạo hai góc nhìn</h3><p>Mỗi ảnh được xoay, cắt, đổi sáng và che một mảng để thành hai bản khác nhau.</p></div></article>
+      <article><div class="art" data-story="pull"></div><div><h3>Kéo lại gần</h3><p>Hai bản của cùng một ảnh là cặp dương. Mô hình học cách xếp chúng cạnh nhau.</p></div></article>
+      <article><div class="art" data-story="push"></div><div><h3>Đẩy ra xa</h3><p>Mọi ảnh khác bị coi là mẫu âm. Chiếc giày màu hồng cùng loại với neo nhưng vẫn bị đẩy: đó là <strong>âm giả</strong>.</p></div></article>
+    </div>
+  </section>
+
+  <section class="band night">
+    <div class="lede"><h2>ANS-CL cân nhắc từng mẫu âm thay vì đẩy tất cả</h2><p>Trọng số của mỗi mẫu âm được tính lại trong từng bước học, không cần nhãn.</p></div>
+    <div class="cards">
+      <article><div class="art" data-story="density"></div><div><h3>Ước lượng vùng đông, vùng thưa</h3><p>Mô hình đếm xem quanh mỗi ảnh có bao nhiêu ảnh giống nó. Vùng đông thường là lớp nhiều mẫu.</p></div></article>
+      <article><div class="art" data-story="filter"></div><div><h3>Bớt đẩy nhầm ảnh cùng loại</h3><p>Mẫu quá giống neo được giảm lực đẩy. Vùng càng đông thì lọc càng nhiều.</p></div></article>
+      <article><div class="art" data-story="rare"></div><div><h3>Cho lớp hiếm thêm tiếng nói</h3><p>Mẫu âm từ vùng thưa được tăng trọng số, để lớp ít mẫu không bị lớp lớn lấn át.</p></div></article>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="duo">
+      <div><p class="huge" id="outA"></p><p id="outAText"></p></div>
+      <div><p class="huge" id="outB"></p><p id="outBText"></p></div>
+    </div>
+    <div class="row"><a class="btn main" href="#ket-qua">Xem đầy đủ kết quả</a><a class="btn" href="#du-doan">Thử với ảnh của bạn</a></div>
+  </section>
+</div>
+
+<div data-view="phuong-phap" hidden>
+  <section class="band night">
+    <div class="split wide">
+      <canvas id="circle" class="square" role="img" aria-label="Minh họa lực đẩy từ một neo tới các mẫu âm trên đường tròn đơn vị"></canvas>
+      <div class="stack">
+        <h1>Cùng một neo, ba cách chọn mẫu âm</h1>
+        <p>Mỗi món đồ là một ảnh sau khi mã hóa, nằm trên đường tròn. Bấm vào một món để lấy nó làm neo. Đường nối càng đậm thì neo càng đẩy mạnh món đó ra xa.</p>
+        <div class="seg" id="circleMethod" role="group" aria-label="Chiến lược"></div>
+        <div class="key"><span><i class="dot" style="--c:var(--fn)"></i>Âm giả: cùng lớp với neo</span><span><i class="dot" style="--c:#fff"></i>Âm thật</span></div>
+        <div id="circleSliders" class="stack"></div>
+        <h3>Phần lực đẩy rơi vào âm giả</h3>
+        <div id="circleMeters"></div>
+        <p class="small mute">Hình minh họa hai chiều với 58 điểm đặt sẵn. Trang Soi mẫu âm dùng ảnh và mô hình thật.</p>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="lede"><h2>Hàm mất mát</h2><p>s là độ giống nhau (cosine) giữa hai embedding, dấu + chỉ góc nhìn còn lại của cùng một ảnh, τ là nhiệt độ. SimCLR đặt mọi w bằng 1. Ở đây w được chuẩn hóa để có trung bình bằng 1, nên thay đổi trọng số không làm đổi độ lớn chung.</p></div>
+    <div class="formula"><math display="block"><msub><mi>L</mi><mi>i</mi></msub><mo>=</mo><mo>−</mo><mi>log</mi><mfrac><mrow><mi>exp</mi><mo>(</mo><msubsup><mi>s</mi><mi>i</mi><mo>+</mo></msubsup><mo>/</mo><mi>τ</mi><mo>)</mo></mrow><mrow><mi>exp</mi><mo>(</mo><msubsup><mi>s</mi><mi>i</mi><mo>+</mo></msubsup><mo>/</mo><mi>τ</mi><mo>)</mo><mo>+</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mspace width=".2em"></mspace><mi>exp</mi><mo>(</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>/</mo><mi>τ</mi><mo>)</mo></mrow></mfrac><mspace width="2em"></mspace><msub><mi>w</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>∝</mo><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>·</mo><msub><mi>h</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>·</mo><msub><mi>r</mi><mi>j</mi></msub></math></div>
+  </section>
+  <section class="band sky">
+    <div class="lede"><h2>Trọng số gồm ba yếu tố, đều tính không cần nhãn</h2></div>
+    <div class="cards plots">
+      <article><div id="plotK"></div><div><h3>Lọc âm giả</h3><math display="block"><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>σ</mi><mo>(</mo><mfrac><mrow><msub><mi>φ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mi>η</mi></mfrac><mo>)</mo></math>
+        <p>φ<sub>i</sub> là ngưỡng để phần q<sub>i</sub> mẫu âm giống neo nhất bị giảm trọng số, với q<sub>i</sub> = 1,5 · ρ<sub>i</sub> · (ρ<sub>i</sub> / ρ trung bình). Neo ở vùng đông lọc nhiều, neo ở vùng thưa gần như không lọc.</p></div></article>
+      <article><div id="plotH"></div><div><h3>Ưu tiên mẫu khó</h3><math display="block"><msub><mi>h</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>exp</mi><mo>(</mo><mi>β</mi><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>/</mo><mi>τ</mi><mo>)</mo></math>
+        <p>Trong số mẫu còn lại, mẫu càng giống neo càng đáng học, vì đó là chỗ mô hình đang dễ nhầm. β bằng 0 thì tắt yếu tố này.</p></div></article>
+      <article><div id="plotR"></div><div><h3>Cân bằng vùng thưa</h3><math display="block"><msub><mi>r</mi><mi>j</mi></msub><mo>=</mo><msubsup><mi>ρ</mi><mi>j</mi><mrow><mo>−</mo><mi>γ</mi></mrow></msubsup></math>
+        <p>Mẫu âm thuộc vùng thưa được nhân trọng số lớn hơn. γ bằng 0 thì mọi vùng như nhau.</p></div></article>
+    </div>
+  </section>
+  <section class="band">
+    <div class="half">
+      <div class="stack"><h2>Mật độ ρ lấy từ đâu</h2>
+        <div class="formula"><math display="block"><msub><mi>ρ</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><mi>σ</mi><mo>(</mo><mfrac><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>·</mo><msub><mi>b</mi><mi>m</mi></msub><mo>−</mo><mi>κ</mi><msup><mover><mi>s</mi><mo>¯</mo></mover><mo>+</mo></msup></mrow><mi>η</mi></mfrac><mo>)</mo></math></div>
+        <p>Một bộ nhớ b lưu embedding mới nhất của toàn bộ M ảnh huấn luyện. ρ là tỉ lệ ảnh trong bộ nhớ đủ giống ảnh i. Ngưỡng “đủ giống” đi theo độ giống trung bình của các cặp dương, nên tự điều chỉnh trong lúc học.</p></div>
+      <div class="stack"><h2>Một bước huấn luyện</h2>
+        <ol class="flow"><li>Lấy một lô 256 ảnh, tạo hai góc nhìn ngẫu nhiên cho mỗi ảnh.</li><li>Mã hóa bằng CNN, chiếu xuống 64 chiều và chuẩn hóa độ dài.</li><li>Cập nhật bộ nhớ, ước lượng ρ cho từng ảnh trong lô.</li><li>Lấy thêm 1.024 mẫu âm từ bộ nhớ, vì một lô 256 ảnh thường chỉ có khoảng một ảnh của lớp hiếm nhất.</li><li>Tính w trên toàn bộ mẫu âm. 15% epoch đầu giữ w bằng 1, 15% tiếp theo tăng dần, vì embedding lúc đầu chưa đủ tin cậy.</li><li>Cập nhật mạng. Sau huấn luyện, bỏ đầu chiếu và dùng đặc trưng 128 chiều.</li></ol></div>
+    </div>
+  </section>
+</div>
+
+<div data-view="soi-mau-am" hidden>
+  <section class="band night">
+    <div class="split wide">
+      <div class="bloom">
+        <canvas id="bloom" class="square" role="img" aria-label="255 mẫu âm xếp quanh neo, ảnh giống neo nhất ở trong cùng, ảnh càng to thì bị đẩy càng mạnh"></canvas>
+        <div class="key"><span><i class="dot" style="--c:var(--fn)"></i>Âm giả: cùng lớp với neo</span><span><i class="dot" style="--c:#fff"></i>Âm thật</span></div>
+      </div>
+      <div class="stack">
+        <h1>Mô hình đang đẩy những ảnh nào ra xa?</h1>
+        <p>Ảnh ở giữa là neo, xung quanh là 255 ảnh khác trong cùng lô. Ảnh càng giống neo thì nằm càng gần, ảnh càng to thì bị đẩy càng mạnh.</p>
+        <div class="seg" id="aMethod" role="group" aria-label="Chiến lược"></div>
+        <div class="anchor"><span class="thumb" id="aThumb"></span><div><h3 id="aName"></h3><p class="small" id="aInfo"></p></div></div>
+        <div class="row"><button type="button" id="aNext" class="main">Neo khác</button><button type="button" id="aBatch">Lô khác</button></div>
+        <div><h3>Lấy neo từ lớp</h3><div class="chips" id="aClass" role="group" aria-label="Lớp của neo"></div></div>
+        <div id="aSliders" class="stack"></div>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="lede"><h2 id="aFinding"></h2><p id="aNote"></p></div>
+    <div class="half"><div><h3>Neo này</h3><div id="aMeters"></div></div><div><h3 id="aAvgTitle"></h3><div id="aAvg"></div></div></div>
+  </section>
+  <section class="band sky">
+    <div class="lede"><h2>24 mẫu âm bị <span id="aNegsBy"></span> đẩy mạnh nhất</h2></div>
+    <ul class="negs" id="aNegs"></ul>
+  </section>
+  <section class="band">
+    <div class="lede"><h2>Phần lực đẩy nhầm trung bình của từng lớp</h2><p>Xếp từ lớp nhiều mẫu nhất tới ít mẫu nhất, tính trên mọi ảnh huấn luyện. Thấp hơn là tốt hơn. Khi huấn luyện, ANS-CL còn lấy thêm mẫu âm từ bộ nhớ; ở đây cả ba dùng chung một lô để dễ so sánh.</p></div>
+    <div class="key" id="aKey"></div><div id="aClassBars"></div>
+  </section>
+</div>
+
+<div data-view="ket-qua" hidden>
+  <section class="band night">
+    <div class="lede"><h1 id="rTitle"></h1><p id="rText"></p></div>
+    <div class="half verdicts">
+      <div><h2>Lực đẩy nhầm vào ảnh cùng lớp</h2><p class="small mute">Epoch cuối, thấp hơn là tốt hơn</p><div id="rFnBars" class="big"></div></div>
+      <div><h2>Độ chính xác trên cả 10 lớp</h2><p class="small mute" id="rAccNote"></p><div id="rAccBars" class="big"></div></div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="lede"><h2>Độ chính xác theo nhóm lớp</h2><p id="rMetricNote"></p></div>
+    <div class="row tools"><div class="seg" id="rMetric" role="group" aria-label="Phép đo"></div><div class="seg" id="rIr" role="group" aria-label="Tỉ số mất cân bằng"></div></div>
+    <div class="key" id="rKey"></div>
+    <div id="rBars"></div>
+    <div class="scroll"><table id="rTable"></table></div>
+    <p class="small mute after" id="rTableNote"></p>
+  </section>
+  <section class="band sky">
+    <div class="lede"><h2>Chênh lệch so với SimCLR trên từng seed</h2><p>Mỗi chấm nhỏ là một seed: cùng dữ liệu, cùng khởi tạo, chỉ khác cách chọn mẫu âm. Vạch đứng là trung bình. Bên phải vạch 0 là tốt hơn SimCLR.</p></div>
+    <div class="sheet"><div class="key" id="rDiffKey"></div><div id="rDiff"></div></div>
+  </section>
+  <section class="band">
+    <div class="half">
+      <figure><figcaption><h3>Độ chính xác theo hạng lớp</h3><p class="small mute">Hạng 1 có nhiều mẫu nhất, hạng 10 ít nhất</p></figcaption><div id="rRank"></div></figure>
+      <figure><figcaption><h3>Phần lực đẩy rơi vào âm giả khi huấn luyện</h3><p class="small mute" id="rFnNote"></p></figcaption><div id="rFn"></div></figure>
+    </div>
+  </section>
+  <section class="band sky" id="ablation">
+    <div class="lede"><h2>Bỏ bớt từng thành phần</h2><p>Mỗi dòng tắt một yếu tố trong trọng số và giữ nguyên phần còn lại, trên cùng các seed. <span id="rAbNote"></span></p></div>
+    <div class="sheet scroll"><table id="rAblation"></table></div>
+  </section>
+  <section class="band">
+    <div class="lede"><h2>Ma trận nhầm lẫn</h2><p>Hàng là lớp thật, cột là lớp dự đoán, mỗi lớp có 1.000 ảnh test. Seed 0, đầu phân loại học trên 100 ảnh mỗi lớp.</p></div>
+    <div class="row tools"><div class="seg" id="rCmMethod" role="group" aria-label="Mô hình"></div></div>
+    <div class="scroll"><table class="cm" id="rCm"></table></div>
+  </section>
+</div>
+
+<div data-view="du-doan" hidden>
+  <section class="band night">
+    <div class="split">
+      <div class="stack">
+        <h1>Thử với một ảnh</h1>
+        <p>Tải lên ảnh một món đồ chụp trên nền trơn, hoặc chọn ảnh test bên dưới.</p>
+        <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><strong>Chọn ảnh hoặc kéo thả vào đây</strong><br><span class="small mute">JPG, PNG, WebP, tối đa 8 MB. Ảnh chỉ xử lý trên máy này.</span></label>
+        <div class="row between"><h3>Ảnh test</h3><button type="button" id="shuffle">Đổi ảnh khác</button></div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+      <div id="verdict" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="band" id="probsBand"><div class="lede"><h2>Ba mô hình đoán gì</h2></div><div class="trio" id="probs"></div></section>
+</div>
+
+<div data-view="huan-luyen" hidden>
+  <section class="band night">
+    <div class="split wide">
+      <div class="lab">
+        <canvas id="cloud" class="square" role="img" aria-label="Các ảnh kiểm định xếp theo đặc trưng đang học, chiếu xuống hai chiều"></canvas>
+        <p class="small mute" id="cloudNote"></p>
+        <div class="chips" id="tClass" role="group" aria-label="Tô sáng một lớp"></div>
+      </div>
+      <form class="stack" id="trainForm">
+        <h1>Huấn luyện ngay tại đây</h1>
+        <p>Chạy một lượt nhỏ trên máy này và xem các lớp tách dần ra sau mỗi epoch.</p>
+        <div class="formgrid">
+          <label class="field wide" for="tMethod"><span>Phương pháp</span><select id="tMethod"><option value="ans">ANS-CL (đề xuất)</option><option value="hcl">HCL</option><option value="simclr">SimCLR</option></select></label>
+          <label class="field" for="tEpochs"><span>Số epoch</span><input type="number" id="tEpochs" min="1" max="40" value="10" required></label>
+          <label class="field" for="tIr"><span>Tỉ số mất cân bằng</span><input type="number" id="tIr" min="1" max="200" value="100" required></label>
+          <label class="field" for="tMax"><span>Ảnh ở lớp lớn nhất</span><input type="number" id="tMax" min="100" max="2000" step="50" value="500" required></label>
+          <label class="field" for="tSeed"><span>Seed</span><input type="number" id="tSeed" min="0" max="1000" value="0" required></label>
+        </div>
+        <div class="row"><button class="main" id="tStart" type="submit">Bắt đầu</button><button id="tStop" type="button" disabled>Dừng</button></div>
+        <div class="progress" role="progressbar" aria-label="Tiến độ" aria-valuemin="0" aria-valuemax="100"><i id="tBar"></i></div>
+        <p class="small" id="tStatus" aria-live="polite">Chưa có lượt huấn luyện nào.</p>
+      </form>
+    </div>
+  </section>
+  <section class="band">
+    <div class="half">
+      <figure><figcaption><h3>Độ chính xác kNN trên tập kiểm định</h3><div class="key" id="tKey"></div></figcaption><div id="tAcc"></div></figure>
+      <figure><figcaption><h3>Các lượt đã chạy</h3><p class="small mute">Giữ trong lúc trang còn mở. Cùng seed thì cùng cách chia dữ liệu.</p></figcaption><div class="scroll"><table id="tRuns"></table></div></figure>
+    </div>
+  </section>
+</div>
+
+</main>
+<noscript><p class="band">Trang này cần bật JavaScript.</p></noscript>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
